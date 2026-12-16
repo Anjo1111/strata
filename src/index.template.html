@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+__PWA_HEAD__
+<meta name="theme-color" content="#2B1E15">
+<title>Strata</title>
+<meta name="claude:search" content="Strata is a cartoon idle mining game. Tap the shafts to start shifts, run the lift and the cart by hand until you hire crew to automate them, and grow eight ever deeper mines from copper to mythril. A refinery smelts ore into bars, contracts and random events give rewards, geodes drop collectible gems, and resets give core samples for research, breakthroughs and super managers. Big-headed cartoon miners swing pickaxes in a mine cross-section under a headframe, an office, a refinery and a market. Similar to Idle Miner Tycoon and AdVenture Capitalist.">
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="money"><span id="cash">$0</span><span id="rate">$0 per second</span></div>
+    <div id="goal"><div id="goalText">Tap the Copper shaft</div><div class="bar"><i id="goalFill"></i></div></div>
+    <div class="btns">
+      <button id="buyMode" class="hbtn" title="Change how many levels one tap buys">x1</button>
+      <button id="soundBtn" class="hbtn" title="Sound on or off" aria-label="Sound on or off">
+        <svg viewBox="0 0 10 10" id="sndOn"><rect x="1" y="3" width="2" height="4"/><rect x="3" y="2" width="1" height="6"/><rect x="4" y="1" width="1" height="8"/><rect x="6" y="3" width="1" height="4"/><rect x="8" y="2" width="1" height="6"/></svg>
+        <svg viewBox="0 0 10 10" id="sndOff" style="display:none"><rect x="1" y="3" width="2" height="4"/><rect x="3" y="2" width="1" height="6"/><rect x="4" y="1" width="1" height="8"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="4" width="1" height="2"/><rect x="8" y="3" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/></svg>
+      </button>
+      <button id="appBtn" class="hbtn appbtn" hidden></button>
+      <claude-share></claude-share>
+      <button id="menuBtn" class="hbtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 10 10"><rect x="1" y="2" width="8" height="1"/><rect x="1" y="5" width="8" height="1"/><rect x="1" y="8" width="8" height="1"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="sceneWrap"><canvas id="scene" aria-label="Mine cross-section. Tap a shaft to dig, tap the lift or cart to send them."></canvas></section>
+    <aside id="panel">
+      <nav id="tabs" role="tablist">
+        <button data-tab="mine" aria-selected="true">Mine</button>
+        <button data-tab="upgrades">Upgrades<i id="badge-upgrades"></i></button>
+        <button data-tab="crew">Crew<i id="badge-crew"></i></button>
+        <button data-tab="gems">Gems<i id="badge-gems"></i></button>
+        <button data-tab="prestige">Reset<i id="badge-prestige"></i></button>
+        <button data-tab="stats">Stats</button>
+      </nav>
+      <div id="mineTab">
+        <div id="flow"></div>
+        <p id="flowHint"></p>
+        <div id="contracts"></div>
+        <div id="cards"></div>
+        <p class="hint">Ore flows from the shafts up the lift, then the cart takes it to the market, where the refinery can smelt it into bars. Income is set by the slowest step. Tap a shaft to dig, tap the lift or cart to send or hurry them, and tap glowing geodes, rubble, rare veins and visitors.</p>
+      </div>
+      <div id="otherTab" hidden></div>
+    </aside>
+  </main>
+  <div id="toast" hidden role="status" aria-live="polite"></div>
+  <div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+</div>
+<script>
+__JS__
+</script>
+</body>
+</html>
