@@ -31,7 +31,7 @@ python3 tools/sounds.py DIR   # re-packs the Kenney sounds from the unzipped pac
 ```
 
 Checks: `tests/tut5.py` (tutorial with real taps), `tests/feat5.py` (missions, crafting, settings, saves, controls),
-`tests/pwa5.py` (service worker, Back button, offline, updates), `tests/perf5.py` (render time). GitHub Pages serves `docs/` on `main`.
+`tests/pwa5.py` (service worker, Back button, offline, updates), `tests/backup5.py` (backup file save and load), `tests/perf5.py` (render time). GitHub Pages serves `docs/` on `main`.
 DESIGN.md explains the economy, the systems and the test results.
 
 ## Credits

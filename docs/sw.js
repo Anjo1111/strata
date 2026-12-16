@@ -1,6 +1,6 @@
 // Strata service worker: keeps the app working offline and fetches new versions in the background.
-// build.py replaces 5.0.0-316897cff6 with the version and a hash of the page, so every release is a new worker.
-const CACHE = 'strata-5.0.0-316897cff6';
+// build.py replaces 5.0.0-b78afd30e2 with the version and a hash of the page, so every release is a new worker.
+const CACHE = 'strata-5.0.0-b78afd30e2';
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));

@@ -73,14 +73,22 @@ window.addEventListener('pointerdown', askPersist, { once: true });
 
 // Backup files: the save as a small .json file in Downloads, and back.
 function backupName() { const d = new Date(); return `strata-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; }
-function backupToFile() {
+// in the app: a normal download; in claude.ai: the artifact's downloads capability, which asks the viewer first
+async function backupToFile() {
+  const data = JSON.stringify(serialize()), name = backupName();
+  if (!PWA_BUILD) {
+    try {
+      const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
+      if (!dl) return 'none';
+      await dl.save({ filename: name, data }); return 'saved';
+    } catch (e) { return e && e.code === 'declined' ? 'declined' : 'none'; }
+  }
   try {
-    const blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = backupName();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    return true;
-  } catch (e) { return false; }
+    return 'saved';
+  } catch (e) { return 'none'; }
 }
 // parse a backup: a .json file, a save code, or raw JSON text
 function parseBackup(text) {

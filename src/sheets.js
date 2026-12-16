@@ -319,7 +319,7 @@ function renderMore() {
   if (pg === 'howto') return setSheetHTML('howto', howToHTML());
   if (pg === 'settings') return renderSettings();
   if (pg === 'backup') return setSheetHTML('backup' + (cloud ? 1 : 0), `<p>${cloud ? 'Progress saves to your Claude account, so it follows you between devices.' : PWA_BUILD ? 'Progress saves on this device every 10 seconds. Clearing the browser\'s site data also clears the game, so keep a backup file.' : storageOk ? 'Progress saves in this browser every 10 seconds.' : 'Saving is not available here, so keep a backup.'}</p>` +
-    `<button class="mbtn primary wide" data-act="backupfile">Save a backup file</button><button class="mbtn wide" data-act="restorefile">Load a backup file</button>` +
+    `<button class="mbtn primary wide" data-act="backupfile">Save a backup file</button>` + (PWA_BUILD ? `<button class="mbtn wide" data-act="restorefile">Load a backup file</button>` : '') +
     `<h3>Save code</h3><p class="note">A save code is the same backup as text. Copy it to move your mine between the app and the claude.ai version.</p>` +
     `<button class="mbtn wide" data-act="export">Copy save code</button><button class="mbtn wide" data-act="import">Paste a save code</button>` +
     `<h3>Start over</h3><button class="mbtn danger wide" data-act="wipe">Reset everything</button>`);
@@ -413,7 +413,7 @@ sheetBody.addEventListener('click', e => {
   else if (d.act === 'update') applyUpdate();
   else if (d.act === 'install') installApp();
   else if (d.act === 'replaytut') { S.set.hints = true; tutorReplay(); closeSheet(); }
-  else if (d.act === 'backupfile') { save(true); toast(backupToFile() ? 'Backup saved to your downloads' : 'The download was blocked here. Use Copy save code instead.'); }
+  else if (d.act === 'backupfile') { save(true); backupToFile().then(r => toast(r === 'saved' ? `Backup saved: ${backupName()}` : r === 'declined' ? 'No backup file saved' : 'Files can\'t be saved here. Use Copy save code instead.')); }
   else if (d.act === 'restorefile') restoreFromFile(sv => { if (!sv) { toast("That file isn't a Strata backup"); return; } loadBackup(sv); });
   else if (d.act === 'export') exportModal();
   else if (d.act === 'import') importModal();
