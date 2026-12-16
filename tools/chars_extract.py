@@ -2,7 +2,7 @@
 import sys, re, json, xml.etree.ElementTree as ET
 SV='{http://www.w3.org/2000/svg}'; XL='{http://www.w3.org/1999/xlink}href'
 base=sys.argv[1]; out=sys.argv[2]
-CHARS=[('Male person','malePerson'),('Female person','femalePerson'),('Male adventurer','maleAdventurer'),('Female adventurer','femaleAdventurer')]
+CHARS=[('Male person','malePerson'),('Female person','femalePerson'),('Male adventurer','maleAdventurer'),('Female adventurer','femaleAdventurer'),('Robot','robot')]
 PARTS=['Symbol_1','leg','legBend','arm','body','hand','head','headFocus','headShock','shadow']
 POSES=['idle','walk0','walk1','walk2','walk3','walk4','walk5','walk6','walk7','run0','run1','run2','attack0','attack1','attack2','hold','drag','shove','shoveBack','interact','switch0','switch1','cheer0','cheer1','talk','think','show','hurt','duck','down','wide','behindBack','side']
 def pm(t):

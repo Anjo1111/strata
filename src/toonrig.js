@@ -7,12 +7,14 @@ const TOON_SHIRT = {
   femalePerson: { parts: ['arm', 'body'], cols: ['#3DBF7B', '#25A863'] },
   maleAdventurer: { parts: ['arm', 'body'], cols: ['#3DBF7B', '#25A863'] },
   femaleAdventurer: { parts: ['arm', 'body'], cols: ['#79ADCB', '#5A93B4', '#69A1C2'] },
+  robot: { parts: [], cols: ['#5393C5'] },
 };
 const TOON_PANTS = {
   malePerson: { parts: ['body', 'leg', 'legBend'], cols: ['#676AC6', '#4C4EAA'] },
   femalePerson: { parts: ['body', 'leg', 'legBend'], cols: ['#676AC6'] },
   maleAdventurer: { parts: ['body', 'leg', 'legBend'], cols: ['#EEA160', '#D78B49'] },
   femaleAdventurer: { parts: ['body', 'leg', 'legBend'], cols: ['#EEA160'] },
+  robot: { parts: [], cols: ['#334E63'] },
 };
 function hexHsl(h) {
   const n = parseInt(h.slice(1), 16), r = (n >> 16 & 255) / 255, g2 = (n >> 8 & 255) / 255, b = (n & 255) / 255;
@@ -33,7 +35,7 @@ function garmentMap(cols, target) {
 }
 const TOON_P = TOON.parts, TOON_PI = Object.fromEntries(TOON_P.map((p, i) => [p, i]));
 const TOON_GEO = {};   // key -> part -> { paths:[[col, Path2D]], x0,y0,x1,y1 }
-for (const key of TOON_KEYS) {
+for (const key of [...TOON_KEYS, 'robot']) {
   const ch = TOON.chars[key], o = {};
   for (const pn in ch.parts) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

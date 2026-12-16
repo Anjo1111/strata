@@ -1,10 +1,11 @@
 'use strict';
 // =====================================================================
-//  STRATA v4  -  idle mining game, cartoon art (Kenney CC0 characters and scenery), no ads, no purchases
+//  STRATA v5  -  idle mining game, cartoon art (Kenney CC0 characters, scenery and sounds), no ads, no purchases
 // =====================================================================
 const SAVE_KEY = 'strata-save-v4', V3_KEY = 'strata-save-v1';
 const BUY_MODES = [1, 10, 100, 'next', 'max'];
-const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let FMT_SCI = false;   // Settings: big numbers as 1.50e15 instead of 1.5Qa
 const NM = MINES.length;
 const UNITS = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td', 'Qad', 'Qid', 'Sxd', 'Spd', 'Ocd', 'Nod', 'Vg'];
 const $ = s => document.querySelector(s);
@@ -13,6 +14,7 @@ function fmt(n) {
   if (!isFinite(n)) return '∞';
   if (n < 0) return '-' + fmt(-n);
   if (n < 1000) return (n < 10 && Math.abs(n - Math.round(n)) > 0.05) ? n.toFixed(1) : String(Math.floor(n + 1e-9));
+  if (FMT_SCI && n >= 1e6) return n.toExponential(2).replace('+', '');
   let e = Math.floor(Math.log10(n) / 3), v = n / Math.pow(1000, e);
   if (v >= 999.5) { e++; v /= 1000; }
   if (e > UNITS.length) return n.toExponential(2).replace('+', '');
@@ -39,7 +41,8 @@ function freshState(keep) {
     earned: 0, spent: 0, lab: {}, ach: new Set(), frag: 0, planet: 0, ledgerOn: true,
     sup: new Set(), brk: new Set(), gems: {}, gemNew: 0,
     contracts: [], cnt: freshCnt(), nextContract: 20, ev: null, nextEv: 150, boom: {},
-    stats: { best: 0, abil: 0, hurry: 0, maxEarned: 0, fastMythril: 0, runStart: 0, combo: 0, contracts: 0, events: 0, gems: 0 },
+    stats: { best: 0, abil: 0, hurry: 0, maxEarned: 0, fastMythril: 0, runStart: 0, combo: 0, contracts: 0, events: 0, gems: 0, levels: 0, upg: 0, missions: 0, streak: 0, crafted: 0 },
+    set: { vol: 0.8, vib: true, sci: false, lowfx: false, hints: true }, daily: null, cards: new Set(), v5seen: false,
     buyMode: 0, muted: false, rushEnd: 0, rushMult: 1, seen: 1, goalDone: false, tut: 0, v3done: false,
     lift: { d: 0, v: 0, phase: 'wait', cargo: 0, stop: -1, timer: 0, plan: 0, loaded: 0, col: 0, go: false },
     cart: { x: CART_LOAD, phase: 'wait', cargo: 0, timer: 0, plan: 0, loaded: 0, dir: 1, wt: 0, col: 0, go: false },
@@ -49,6 +52,7 @@ function freshState(keep) {
     for (const k of ['lifePrev', 'allTime', 'taps', 'play', 'geodes', 'runs', 'exps', 'earned', 'spent', 'frag', 'planet', 'buyMode', 'muted', 'ledgerOn', 'tut', 'v3done']) if (keep[k] !== undefined) S[k] = keep[k];
     S.lab = { ...keep.lab }; S.ach = new Set(keep.ach); S.stats = { ...S.stats, ...keep.stats, runStart: keep.play };
     S.sup = new Set(keep.sup); S.brk = new Set(keep.brk); S.gems = { ...keep.gems };
+    if (keep.set) S.set = { ...S.set, ...keep.set }; S.daily = keep.daily || null; S.cards = new Set(keep.cards || []); S.v5seen = !!keep.v5seen;
     if (labLv(S.lab, 'union') && keep.auto) S.auto = new Set(keep.auto);
     const hs = HEAD_START[labLv(S.lab, 'start')];
     S.cash = hs.cash; for (let k = 1; k < hs.un; k++) S.lv[k] = 1; S.un = Math.max(1, hs.un); S.seen = S.un;
@@ -81,36 +85,6 @@ const offlineCap = () => (12 + 6 * labLv(S.lab, 'night')) * 3600;
 const minerCount = lv => lv <= 0 ? 0 : Math.min(5, 1 + Math.floor(lv / 25));
 const tapMult = () => Math.pow(2, labLv(S.lab, 'tap')) * (pmod().tap || 1) * E.btT * gemMult(S.gems, 'tap') * E.P;
 const refCap = () => Math.max(1, E.refRate * 20);
-
-// ---------- audio ----------
-let AC = null, master = null, noiseBuf = null, lastSell = 0;
-function audioInit() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.22; master.connect(AC.destination); } catch (e) { AC = null; } }
-function tone(f, dur, type = 'triangle', vol = 0.25, when = 0, slide = 0) {
-  if (!AC || S.muted) return;
-  const t = AC.currentTime + when, o = AC.createOscillator(), v = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
-  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(v); v.connect(master); o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(dur, vol, freq, when = 0) {
-  if (!AC || S.muted) return;
-  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t = AC.currentTime + when, s = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
-  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f); f.connect(v); v.connect(master); s.start(t); s.stop(t + dur + 0.02);
-}
-const SFX = {
-  tap(c, k) { noise(0.06, 0.5, 900 + k * 300); tone(240 * Math.pow(2, Math.min(c, 24) / 24) * (1 + k * 0.15), 0.06, 'triangle', 0.12); },
-  hurry() { tone(520, 0.06, 'triangle', 0.2, 0, 1.5); },
-  sell() { const n = performance.now(); if (n - lastSell < 250) return; lastSell = n; tone(1319, 0.06, 'triangle', 0.1); tone(1976, 0.14, 'triangle', 0.1, 0.05); },
-  buy() { [523, 659, 784].forEach((f, i) => tone(f, 0.08, 'triangle', 0.3, i * 0.04)); },
-  fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.3 : 0.1, 'triangle', 0.18, i * 0.08)); },
-  unlock() { noise(0.6, 0.5, 180); SFX.fanfare(); },
-  ability() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 'sawtooth', 0.07, i * 0.05)); },
-  geode() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.12, 'triangle', 0.25, i * 0.06)); },
-  deny() { tone(150, 0.12, 'square', 0.1, 0, 0.7); },
-  rumble() { noise(0.8, 0.7, 120); noise(0.5, 0.4, 260, 0.15); },
-  smelt() { noise(0.4, 0.25, 500); tone(180, 0.3, 'sawtooth', 0.05, 0, 1.4); },
-};
 
 // ---------- particles & popups ----------
 function spawn(x, y, vx, vy, c, life, floor = null, grav = 160, r = 0.7) { if (parts.length > (REDUCED ? 150 : 600)) return; parts.push({ x, y, vx, vy, c, life, max: life, floor, grav, r }); }
@@ -170,7 +144,7 @@ function updateCart(dt) {
       if (C.timer <= 0) {
         let v = C.cargo; C.cargo = 0; S.cnt.cartT++;
         if (v > 0 && S.refLv > 0) { const room = Math.max(0, refCap() - S.refQ), toRef = Math.min(v, room); S.refQ += toRef; v -= toRef; }
-        if (v > 0) { earn(v); pop(MKT_X + 12, SURF - 30, '+' + money(v), '#FFFFFF', 4, 1.2); burst(MKT_X + 12, SURF - 14, 6, ['#FFD34D', '#FFF1A6', '#E0A81C'], SURF - 0.5, 40); SFX.sell(); }
+        if (v > 0) { earn(v); pop(MKT_X + 12, SURF - 30, '+' + money(v), '#FFFFFF', 4, 1.2); burst(MKT_X + 12, SURF - 14, 6, ['#FFD34D', '#FFF1A6', '#E0A81C'], SURF - 0.5, 40); SFX.sell(); fxCoins(MKT_X + 12, SURF - 22, 3 + Math.min(5, Math.floor(Math.log10(1 + v)))); }
         merchant.cheer = 1.2; C.phase = 'back';
       } break;
     case 'back': C.dir = -1; C.x -= sp * dt; C.wt += dt * sp / 18; cartWheel -= sp * dt / 2.6; if (C.x <= CART_LOAD) { C.x = CART_LOAD; C.phase = 'wait'; } break;
@@ -189,7 +163,7 @@ function crewSpeed(k) { return Math.min(80, 20 * Math.sqrt(E.walk) * (1 + 0.08 *
 function updateCrew(dt) {
   for (let k = 0; k < S.un; k++) {
     const want = minerCount(S.lv[k]), arr = crew[k];
-    while (arr.length < want) { const i = arr.length; arr.push({ i, x: 52 + i * 6, st: 'idle', t: 0, ph: Math.random(), sw: 0, key: TOON_KEYS[(k + i * 3) % 4], skin: i % 3 === 2 ? 'dark' : i % 3 === 1 ? 'light' : null }); }
+    while (arr.length < want) { const i = arr.length, pid = planet().id, bot = pid === 'umbra' || (pid === 'ares' && i % 2 === 1); arr.push({ i, x: 52 + i * 6, st: 'idle', t: 0, ph: Math.random(), sw: 0, key: bot ? 'robot' : TOON_KEYS[(k + i * 3) % 4], skin: i % 3 === 2 ? 'dark' : i % 3 === 1 ? 'light' : null }); }
     arr.length = want;
     const spd = crewSpeed(k), work = shaftWorking(k), cave = S.ev && S.ev.type === 'cave' && S.ev.k === k;
     for (const m of arr) {
@@ -208,7 +182,7 @@ function updateCrew(dt) {
         if (before < 0.55 && m.t >= 0.55) { const fy = floorY(k); burst(faceX + 12, fy - 12 - m.i % 3 * 2, 4, [BIOME[k].rock[3], BIOME[k].ore[0], BIOME[k].ore[1]], fy - 0.5, 32, 0.9); if (!REDUCED && Math.random() < 0.3) spawn(faceX + 12, fy - 13, -5, -14, '#FFFFFF', 0.25, null, 0, 0.5); }
         if (m.t >= 1) { m.t = 0; m.sw++; if (m.sw >= 2) m.st = 'back'; }
       }
-      else if (m.st === 'back') { m.x -= spd * dt; if (m.x <= dropX) { m.x = dropX; m.st = 'drop'; m.t = 0; } }
+      else if (m.st === 'back') { m.x -= spd * dt; if (m.x <= dropX) { m.x = dropX; m.st = 'drop'; m.t = 0; if (!REDUCED && viewTop <= floorY(k) && viewBot >= floorY(k) - 30) { const fy = floorY(k); for (let j = 0; j < 3; j++) spawn(dropX - 2, fy - 13, -14 - Math.random() * 10, -18 - Math.random() * 12, BIOME[k].ore[j % 2], 0.9, fy - 5.5, 150, 0.8 + Math.random() * 0.5); } } }
       else if (m.st === 'drop') { m.t += dt; if (m.t > 0.3) m.st = 'go'; }
     }
   }
@@ -258,7 +232,7 @@ function giveGem(x, y, id) {
   id = id || rollGem(Math.random());
   S.gems[id] = (S.gems[id] || 0) + 1; S.gemNew++; S.stats.gems++;
   const g = GEMS.find(q => q.id === id), lvNow = gemLevel(S.gems[id]), lvBefore = gemLevel(S.gems[id] - 1);
-  pop(x, y - 10, `${g.name}${lvNow > lvBefore ? ` level ${lvNow}!` : ''}`, g.col, 3.8, 1.8);
+  pop(x, y - 10, `${g.name}${lvNow > lvBefore ? ` level ${lvNow}!` : ''}`, g.col, 3.8, 1.8); SFX.gem();
   if (lvNow > lvBefore) toast(`${g.name} reached level ${lvNow}: ${gemText(g, lvNow)}`);
   refreshEco(); return id;
 }
@@ -267,7 +241,8 @@ function tapGeode() {
   const gd = geode; geode = null; S.geodes++; S.cnt.geodes++; SFX.geode(); doShake(1.2, 0.3);
   burst(gd.x, gd.y, 24, ['#FFD34D', '#FFF1A6', '#FFFFFF', '#E0A81C'], null, 60);
   if (Math.random() < 0.45) { S.rushEnd = now() + 20000; S.rushMult = 7; pop(gd.x, gd.y - 4, 'Gold rush! x7 for 20s', '#FFD34D', 4.4, 2.2); }
-  else { const v = Math.max(50, baseIncome() * 90) * Math.pow(1.3, labLv(S.lab, 'eye')); earn(v); pop(gd.x, gd.y - 4, 'Geode! +' + money(v), '#FFD34D', 4.4, 2.2); }
+  else { const v = Math.max(50, baseIncome() * 90) * Math.pow(1.3, labLv(S.lab, 'eye')); earn(v); pop(gd.x, gd.y - 4, 'Geode! +' + money(v), '#FFD34D', 4.4, 2.2); SFX.coins(); fxCoins(gd.x, gd.y, 6); }
+  vibrate(25);
   if (Math.random() < 0.6) giveGem(gd.x, gd.y);
   refreshEco(); updateUI(true);
 }
@@ -357,13 +332,13 @@ function updateContracts(dt) {
       S.contracts.splice(i, 1); changed = true; S.stats.contracts++;
       const r = c.reward;
       if (r.t === 'cash') earn(r.v); else if (r.t === 'smp') { S.earned += r.v; refreshEco(); } else if (r.t === 'gem') giveGem(64, SURF - 30); else { S.rushEnd = t + 120000; S.rushMult = r.v; }
-      toast(`Contract done: ${c.text}. Reward: ${rewardText(r)}`); SFX.fanfare(); pop(64, SURF - 34, 'Contract done!', '#FFD34D', 4.4, 2);
+      toast(`Contract done: ${c.text}. Reward: ${rewardText(r)}`); SFX.contract(); pop(64, SURF - 34, 'Contract done!', '#FFD34D', 4.4, 2); if (r.t === 'cash') fxCoins(64, SURF - 30, 6); vibrate([15, 40, 15]);
     } else if (t > c.end) { S.contracts.splice(i, 1); changed = true; }
   }
-  if (S.contracts.length < CONTRACT_SLOTS && S.lv[0] >= 1 && (S.tut >= 4 || S.runs > 0)) { S.nextContract -= dt; if (S.nextContract <= 0) { newContract(); S.nextContract = 90 + Math.random() * 60; changed = true; } }
-  if (changed) ui.contractsKey = '';
+  if (S.contracts.length < CONTRACT_SLOTS && S.lv[0] >= 1 && (S.tut >= 7 || S.runs > 0)) { S.nextContract -= dt; if (S.nextContract <= 0) { newContract(); S.nextContract = 90 + Math.random() * 60; changed = true; } }
+  if (changed && ui.sheet === 'tasks') renderSheet(true);
 }
-function rerollContract(id) { const i = S.contracts.findIndex(c => c.id === id); if (i < 0) return; S.contracts.splice(i, 1); S.nextContract = Math.min(S.nextContract, 30); ui.contractsKey = ''; updateUI(true); }
+function rerollContract(id) { const i = S.contracts.findIndex(c => c.id === id); if (i < 0) return; S.contracts.splice(i, 1); S.nextContract = Math.min(S.nextContract, 30); SFX.click(); renderSheet(true); updateUI(true); }
 
 // ---------- abilities ----------
 function abilityOf(id) { return id === 'gL' ? ABILITY.lift : id === 'gC' ? ABILITY.cart : id === 'gR' ? ABILITY.ref : ABILITY.mine; }

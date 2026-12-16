@@ -10,7 +10,8 @@ import base64, hashlib, json, pathlib, shutil
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / 'src'
 VERSION = '5.0.0'
-ORDER = ['toon.js', 'bgimg.js', 'logic.js', 'gfx.js', 'toonrig.js', 'game.js', 'render.js', 'actions.js', 'pwa.js', 'ui.js']
+ORDER = ['toon.js', 'bgimg.js', 'sounds.js', 'logic.js', 'gfx.js', 'toonrig.js', 'audio.js', 'game.js', 'render.js', 'actions.js', 'pwa.js', 'fx.js',
+         'overlay.js', 'sheets.js', 'tutorial.js', 'features.js', 'ui.js']
 ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']
 PWA_HEAD = """<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">

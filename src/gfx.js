@@ -4,6 +4,7 @@
 // world geometry (world units, 160 wide)
 const W = 160, SURF = 84, UG = 92, LH = 62, TT = 12, FL = 54, SX = 8, SW = 22, FACE = 146, KCH = 0.24;
 const LIFT_X = SX + SW / 2, HOP_X = 37, CART_LOAD = 46, CART_SELL = 122, REF_X = 86, MKT_X = 124;
+const LANTERN_X = [88, 120];   // timber supports with lanterns, clear of the level button and crew circle
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
@@ -85,6 +86,16 @@ function hardHat(kind, lamp) {
     ctx.fillStyle = c0; rrect(ctx, -32, -29, 63, 5, 2.5); ctx.fill();
     ctx.fillStyle = shade(c0, 0.35); ctx.beginPath(); ctx.ellipse(-9, -38, 8, 3.5, -0.35, 0, Math.PI * 2); ctx.fill();
     if (lamp) { ctx.fillStyle = '#6E7780'; rrect(ctx, -6, -40, 12, 9, 3); ctx.fill(); circle(ctx, 0, -35.5, 3.8, '#FFF6C8'); }
+  };
+}
+// round glasses for managers, in head space; the eyes sit a little higher on the female heads
+function glasses(col = '#2B2F36') {
+  return (ctx, key) => {
+    const y = key === 'femalePerson' || key === 'femaleAdventurer' ? -9.6 : -8.2;
+    ctx.fillStyle = 'rgba(210,235,255,0.28)'; rrect(ctx, -13.5, y - 4.2, 11, 8.4, 3); ctx.fill(); rrect(ctx, 2.5, y - 4.2, 11, 8.4, 3); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.7; rrect(ctx, -13.5, y - 4.2, 11, 8.4, 3); ctx.stroke(); rrect(ctx, 2.5, y - 4.2, 11, 8.4, 3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2.5, y - 1.2); ctx.quadraticCurveTo(0, y - 3, 2.5, y - 1.2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-11.5, y - 2.8, 2.4, 1.2); ctx.fillRect(4.5, y - 2.8, 2.4, 1.2);
   };
 }
 function crownHat() {
@@ -171,13 +182,20 @@ function layerTex(k, locked, s) {
     x.fillStyle = B.floor; x.fillRect(SX + SW, FL - 1.5, FACE - SX - SW + 3, 3);
     x.fillStyle = shade(B.floor, 0.18); x.fillRect(SX + SW, FL - 1.5, FACE - SX - SW + 3, 0.8);
     // timber supports
-    for (const tx of [64, 104]) {
+    for (const tx of LANTERN_X) {
       x.fillStyle = '#7A5230'; x.fillRect(tx - 1.6, TT + 2, 3.2, FL - TT - 3); x.fillStyle = '#5E3E22'; x.fillRect(tx + 0.6, TT + 2, 1, FL - TT - 3);
       x.fillStyle = '#8E6238'; rrect(x, tx - 9, TT + 1, 18, 3.2, 1); x.fill(); x.fillStyle = '#6B4728'; x.fillRect(tx - 9, TT + 3.2, 18, 1);
     }
     // rock face with the vein
     x.fillStyle = B.rock[1]; x.beginPath(); x.moveTo(W, TT - 2); x.lineTo(FACE + 1, TT + 2); x.quadraticCurveTo(FACE - 3, (TT + FL) / 2, FACE + 1, FL + 1); x.lineTo(W, FL + 2); x.closePath(); x.fill();
     for (let i = 0; i < 7; i++) crystal(x, FACE - 1 + R() * 6, TT + 8 + R() * (FL - TT - 12), 5 + R() * 5, 2.4 + R() * 1.6, B.ore, -1.2 - R() * 0.7);
+  }
+  // lighting: deeper mines get darker, the lanterns throw warm pools of light, the tunnel ends fade into shadow
+  x.fillStyle = `rgba(8,5,3,${Math.min(0.34, 0.045 * k)})`; x.fillRect(0, 0, W, LH);
+  if (!locked) {
+    for (const lx of LANTERN_X) { const gr = x.createRadialGradient(lx, TT + 6, 1, lx, TT + 14, 30); gr.addColorStop(0, 'rgba(255,196,110,0.32)'); gr.addColorStop(0.5, 'rgba(255,170,80,0.12)'); gr.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = gr; x.fillRect(lx - 32, TT, 64, FL - TT); }
+    const sh = x.createLinearGradient(0, TT, 0, FL); sh.addColorStop(0, 'rgba(0,0,0,0.28)'); sh.addColorStop(0.18, 'rgba(0,0,0,0)'); sh.addColorStop(0.85, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.22)');
+    x.fillStyle = sh; x.fillRect(SX + SW, TT, FACE - SX - SW + 4, FL - TT);
   }
   // lift shaft cut through every layer
   x.fillStyle = '#1C1510'; x.fillRect(SX, 0, SW, LH);

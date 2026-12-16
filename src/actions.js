@@ -39,9 +39,9 @@ function tapCart() {
 }
 function tapRefinery() {
   audioInit();
-  if (S.refLv <= 0) { flashCard('ref'); return; }
+  if (S.refLv <= 0) { openStation('gR'); return; }
   if (!isAuto('gR')) { if (S.refQ < 0.01) { pop(REF_X + 16, SURF - 40, 'Nothing to smelt yet', '#FFFFFF', 3, 1.2); return; } S.refBurn = REF.batch; SFX.smelt(); pop(REF_X + 16, SURF - 40, 'Smelting!', '#FFD34D', 3.6, 1); return; }
-  flashCard('ref');
+  openStation('gR');
 }
 function costInfo(type, k) {
   if (type === 'shaft') return { L: S.lv[k], c0: shaftCost0(k, S.lv[k]), r: MINES[k].r, list: SHAFT_MS };
@@ -71,9 +71,10 @@ function buy(type, k) {
   S.cash -= p.cost;
   const before = msCount(p.L, p.list), after = msCount(p.L + p.n, p.list);
   if (type === 'shaft') { S.lv[k] += p.n; S.cnt.lv[k] += p.n; } else if (type === 'lift') S.liftLv += p.n; else if (type === 'ref') S.refLv += p.n; else S.cartLv += p.n;
+  S.stats.levels = (S.stats.levels || 0) + p.n;
   const [x, y] = stationPos(type, k);
   if (after > before) {
-    SFX.fanfare(); doShake(1.2, 0.3); burst(x, y, 22, ['#FFD34D', '#FFF1A6', '#E0A81C', '#FFFFFF'], null, 60);
+    SFX.fanfare(); doShake(1.2, 0.3); burst(x, y, 22, ['#FFD34D', '#FFF1A6', '#E0A81C', '#FFFFFF'], null, 60); fxConfettiAt(x, y, 40); vibrate([20, 40, 20]);
     const m = msMult(p.L + p.n, p.list) / msMult(p.L, p.list);
     pop(x, y - 8, type === 'shaft' ? `x${fmt(m)} output!` : type === 'ref' ? `x${fmt(m)} smelting!` : `x${fmt(m)} capacity!`, '#FFD34D', 4.6, 1.8);
     if (type === 'shaft') for (const m2 of crew[k]) m2.cheerT = 1.5;
@@ -84,10 +85,10 @@ function unlock(k) {
   audioInit();
   if (k >= NM || k !== S.un) return;
   const cost = MINES[k].cost;
-  if (S.cash < cost) { SFX.deny(); flashCard('shaft', k); return; }
+  if (S.cash < cost) { SFX.deny(); flashControl('open'); return; }
   S.cash -= cost; S.un++; S.lv[k] = 1; S.seen = Math.max(S.seen, S.un);
   if (k === NM - 1) { const t = S.play - (S.stats.runStart || 0); if (!S.stats.fastMythril || t < S.stats.fastMythril) S.stats.fastMythril = t; }
-  reveal[k] = 1.2; SFX.unlock(); doShake(2, 0.5); resize();
+  reveal[k] = 1.2; SFX.unlock(); doShake(2, 0.5); vibrate([30, 50, 30]); resize(); fxConfetti();
   const top = UG + LH * k;
   for (let i = 0; i < 36; i++) spawn(30 + Math.random() * 120, top + 14 + Math.random() * 30, (Math.random() - 0.5) * 24, -16 - Math.random() * 24, BIOME[k].rock[Math.floor(Math.random() * 4)], 1 + Math.random(), top + FL - 0.5, 110, 1.1);
   pop(96, top + 24, MINES[k].name + ' shaft open!', '#FFD34D', 5, 2.2);
@@ -97,8 +98,8 @@ function unlock(k) {
 function buildRefinery() {
   audioInit();
   if (S.refLv > 0) return;
-  if (S.cash < REF.build) { SFX.deny(); flashCard('ref'); return; }
-  S.cash -= REF.build; S.refLv = 1; SFX.unlock(); doShake(1.5, 0.4);
+  if (S.cash < REF.build) { SFX.deny(); return; }
+  S.cash -= REF.build; S.refLv = 1; SFX.unlock(); doShake(1.5, 0.4); fxConfettiAt(REF_X + 16, SURF - 30, 50); vibrate([30, 50, 30]);
   burst(REF_X + 16, SURF - 20, 30, ['#B5654A', '#FFD34D', '#FFFFFF'], SURF, 50);
   pop(REF_X + 16, SURF - 40, 'Refinery built!', '#FFD34D', 4.6, 2.2); pop(REF_X + 16, SURF - 33, `Bars sell for x${fmt(E.barV)}`, '#FFFFFF', 3.4, 2.4);
   refreshEco(); buildPanel(); updateUI(true); save(true);
@@ -109,18 +110,17 @@ function automate(id) {
   if (id[0] === 'g' && id !== 'gL' && id !== 'gC' && id !== 'gR' && +id.slice(1) >= S.un) return;
   if (id === 'gR' && S.refLv <= 0) return;
   const c = autoCost(autoKey(id)); if (S.cash < c) { SFX.deny(); return; }
-  S.cash -= c; S.auto.add(id); SFX.fanfare();
+  S.cash -= c; S.auto.add(id); SFX.hire();
   const [x, y] = stationPos(id === 'gL' ? 'lift' : id === 'gC' ? 'cart' : id === 'gR' ? 'ref' : 'shaft', +id.slice(1));
   burst(x, y, 16, ['#FFD34D', '#FFF1A6', '#FFFFFF'], null, 50);
   pop(x, y - 6, id === 'gL' ? 'Lift operator hired!' : id === 'gC' ? 'Cart driver hired!' : id === 'gR' ? 'Smelter hired!' : 'Foreman hired!', '#FFD34D', 4.2, 1.8);
-  if (S.tut >= 3 && S.tut < 6) { if (id === 'gC' && S.tut === 3) S.tut = 4; else if (id === 'gL' && S.tut === 4) S.tut = 5; else if (id === 'g0' && S.tut === 5) S.tut = 6; }
   refreshEco(); buildPanel(); renderTab(); updateUI(true); save(true);
 }
 function hireManager(id) {
   audioInit();
   const m = MANAGERS.find(x => x.id === id); if (!m || S.mgr.has(id)) return;
   if (S.cash < m.cost) { SFX.deny(); return; }
-  S.cash -= m.cost; S.mgr.add(id); S.auto.add(id); SFX.fanfare();
+  S.cash -= m.cost; S.mgr.add(id); S.auto.add(id); SFX.hire(); vibrate(20);
   const [x, y] = stationPos(m.kind === 'mine' ? 'shaft' : m.kind, m.k);
   burst(x, y, 18, ['#FFD34D', '#FFF1A6'], null, 50); pop(x, y - 8, `${m.name} hired! x${fmt(E.mgM ? (2 + labLv(S.lab, 'mgr')) * (pmod().mgr || 1) : 2)}`, '#FFD34D', 4, 1.6);
   refreshEco(); renderTab(); buildPanel(); updateUI(true);
@@ -129,15 +129,15 @@ function buyUpgrade(id) {
   audioInit();
   const u = UPGRADES.find(x => x.id === id); if (!u || S.bought.has(id)) return;
   if (S.cash < u.cost) { SFX.deny(); return; }
-  S.cash -= u.cost; S.bought.add(id); S.cnt.upg++; SFX.fanfare();
+  S.cash -= u.cost; S.bought.add(id); S.cnt.upg++; S.stats.upg = (S.stats.upg || 0) + 1; SFX.buy();
   const [x, y] = u.kind === 'mine' ? stationPos('shaft', u.k) : u.kind === 'lift' ? stationPos('lift') : u.kind === 'cart' ? stationPos('cart') : u.kind === 'ref' ? stationPos('ref') : [96, UG + 14];
   burst(x, y, 18, ['#FFD34D', '#FFF1A6', '#FFFFFF'], null, 50); pop(x, y - 8, upgradeEffect(u), '#FFD34D', 3.8, 1.6);
   refreshEco(); renderTab(); updateUI(true);
 }
 function upgradeAvailable(u) { return (u.kind !== 'mine' || u.k < S.un) && (u.kind !== 'ref' || S.refLv > 0); }
 function upgradeEffect(u) { return u.kind === 'mine' ? `${MINES[u.k].name} output x${u.mult}` : u.kind === 'lift' ? `Lift carries x${u.mult}` : u.kind === 'cart' ? `Cart carries x${u.mult}` : u.kind === 'walk' ? `Crews walk x${u.mult} faster` : u.kind === 'ref' ? `Bars x${u.mult} value, smelting x${u.rate}` : `All mines x${u.mult}`; }
-function buyAllUpgrades() { let n = 0; for (const u of UPGRADES) { if (S.bought.has(u.id) || !upgradeAvailable(u)) continue; if (u.cost > S.cash) break; S.cash -= u.cost; S.bought.add(u.id); S.cnt.upg++; n++; } if (n) { SFX.fanfare(); pop(96, UG + 14, `${n} upgrades bought`, '#FFD34D', 4, 1.6); refreshEco(); renderTab(); updateUI(true); } }
-function spendSamples(c) { if (activeSamples() < c) { SFX.deny(); return false; } S.spent += c; audioInit(); SFX.fanfare(); return true; }
+function buyAllUpgrades() { let n = 0; for (const u of UPGRADES) { if (S.bought.has(u.id) || !upgradeAvailable(u)) continue; if (u.cost > S.cash) break; S.cash -= u.cost; S.bought.add(u.id); S.cnt.upg++; n++; } S.stats.upg = (S.stats.upg || 0) + n; if (n) { SFX.fanfare(); pop(96, UG + 14, `${n} upgrades bought`, '#FFD34D', 4, 1.6); refreshEco(); renderTab(); updateUI(true); } }
+function spendSamples(c) { if (activeSamples() < c) { SFX.deny(); return false; } S.spent += c; audioInit(); SFX.buy(); return true; }
 function buyLab(id) { const n = LAB.find(x => x.id === id); if (!n) return; const l = labLv(S.lab, id); if (l >= n.max) return; if (!spendSamples(labCost(n, l))) return; S.lab = { ...S.lab, [id]: l + 1 }; refreshEco(); renderTab(); updateUI(true); save(true); }
 function buySuper(id) { const m = SUPERS.find(x => x.id === id); if (!m || S.sup.has(id)) return; if (!spendSamples(m.cost)) return; S.sup.add(id); toast(`${m.name} joined for good: runs ${m.kind === 'mine' ? 'the ' + MINES[m.k].name + ' shaft' : m.kind === 'lift' ? 'the lift' : m.kind === 'cart' ? 'the cart' : 'the refinery'} on their own, x${SUPER_MULT}`); refreshEco(); buildPanel(); renderTab(); updateUI(true); save(true); }
 function buyBreak(id) { const b = BREAK.find(x => x.id === id); if (!b || S.brk.has(id)) return; if (!spendSamples(b.cost)) return; S.brk.add(id); toast(`Breakthrough: ${b.name}`); refreshEco(); renderTab(); updateUI(true); save(true); }
@@ -150,7 +150,7 @@ function onCanvasTap(e) {
   if (tapEvent(x, y)) return;
   // ability bubbles over station workers, then the shaft bosses themselves
   for (const b of bubbles) if (Math.hypot(x - b.x, y - b.y) < 5) { useAbility(b.id); return; }
-  for (let k = 0; k < S.un; k++) { const fy = floorY(k); if (Math.abs(x - 50) < 5 && y > fy - 24 && y < fy + 1 && bossLook('g' + k)) { if (!useAbility('g' + k)) flashCard('shaft', k); return; } }
+  for (let k = 0; k < S.un; k++) { const fy = floorY(k); if (Math.abs(x - 50) < 5 && y > fy - 24 && y < fy + 1 && bossLook('g' + k)) { if (!useAbility('g' + k)) openStation('g' + k); return; } }
   // lift cage
   const cageY = liftY(S.lift.d);
   if (x >= SX - 2 && x < SX + SW + 2 && y > cageY - 32 && y < cageY + 4) { tapLift(); return; }
@@ -158,26 +158,27 @@ function onCanvasTap(e) {
   const cx = S.cart.x, cartX = cx + S.cart.dir * 9;
   if (y > SURF - 26 && y < SURF + 3 && x >= Math.min(cx, cartX) - 9 && x <= Math.max(cx, cartX) + 9) { tapCart(); return; }
   if (y < SURF + 2 && y > SURF - 46 && x >= REF_X && x <= REF_X + 34) { tapRefinery(); return; }
-  if (y < SURF + 2 && y > SURF - 24 && x >= 54 && x <= 72) { setTab('mine'); const el = $('#contracts'); if (el) el.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); return; }
+  if (y < SURF + 2 && y > SURF - 24 && x >= 54 && x <= 72) { openSheet('tasks'); return; }
   if (y >= UG) {
     const k = Math.floor((y - UG) / LH);
     if (x >= SX && x < SX + SW && k < S.un) { tapLift(); return; }
     if (k < S.un) { tapLayer(k, x, y); return; }
-    if (k === S.un && k < NM) { if (S.cash >= MINES[k].cost) unlock(k); else { SFX.deny(); setTab('mine'); flashCard('shaft', k); } }
+    if (k === S.un && k < NM) { if (S.cash >= MINES[k].cost) unlock(k); else { SFX.deny(); flashControl('open'); } }
     return;
   }
-  if (x > MKT_X) flashCard('cart'); else if (x < 32) flashCard('lift');
+  if (x > MKT_X) openStation('gC'); else if (x < 32) openStation('gL');
 }
 
 // ---------- prestige ----------
 function persist() {
   return { lifePrev: S.lifePrev, allTime: S.allTime, taps: S.taps, play: S.play, geodes: S.geodes, runs: S.runs, exps: S.exps, earned: S.earned, spent: S.spent,
-    frag: S.frag, planet: S.planet, buyMode: S.buyMode, muted: S.muted, ledgerOn: S.ledgerOn, lab: S.lab, ach: S.ach, stats: S.stats, sup: S.sup, brk: S.brk, gems: S.gems, auto: S.auto, tut: Math.max(S.tut, 6), v3done: S.v3done };
+    frag: S.frag, planet: S.planet, buyMode: S.buyMode, muted: S.muted, ledgerOn: S.ledgerOn, lab: S.lab, ach: S.ach, stats: S.stats, sup: S.sup, brk: S.brk, gems: S.gems, auto: S.auto, tut: Math.max(S.tut, TUT_DONE), v3done: S.v3done,
+    set: S.set, daily: S.daily, cards: S.cards, v5seen: S.v5seen };
 }
 function restartRun(keep, msg) {
   S = freshState(keep); crew.forEach(c => c.length = 0); parts.length = 0; pops.length = 0; geode = null; shownCash = S.cash; skyKey = -1;
-  refreshEco(); resize(); buildPanel(); setTab('mine'); updateUI(true); save(true);
-  audioInit(); SFX.unlock(); pop(96, UG - 30, msg, '#FFD34D', 5, 2.8);
+  refreshEco(); resize(); closeSheet(); buildPanel(); updateUI(true); save(true);
+  audioInit(); SFX.prestige(); fxConfetti(); vibrate([40, 60, 40]); pop(96, UG - 30, msg, '#FFD34D', 5, 2.8);
   $('#sceneWrap').scrollTo({ top: 0 });
 }
 function prestige() {
@@ -231,8 +232,8 @@ function checkAch() {
   if (!got.length) return;
   refreshEco();
   toast(got.length === 1 ? `Achievement: ${got[0].name}. +2% output` : `${got.length} achievements unlocked. +${got.length * 2}% output`);
-  if (AC) SFX.fanfare();
-  if (ui.tab === 'stats') { ui.tabHTMLKey = ''; renderTab(); }
+  if (AC) SFX.ach();
+  if (ui.sheet === 'more') renderSheet(true);
 }
 
 // ---------- automation: Foreman ledger ----------
@@ -254,5 +255,5 @@ function ledgerTick() {
     }
   }
   if (lv >= 3) for (const u of UPGRADES) { if (S.bought.has(u.id) || !upgradeAvailable(u)) continue; if (u.cost > S.cash * 0.25) break; S.cash -= u.cost; S.bought.add(u.id); S.cnt.upg++; n++; }
-  if (n) { refreshEco(); if (ui.tab !== 'mine') ui.tabHTMLKey = ''; }
+  if (n) { refreshEco(); ui.sheetKey = ''; }
 }

@@ -6,7 +6,7 @@
 __PWA_HEAD__
 <meta name="theme-color" content="#2B1E15">
 <title>Strata</title>
-<meta name="claude:search" content="Strata is a cartoon idle mining game. Tap the shafts to start shifts, run the lift and the cart by hand until you hire crew to automate them, and grow eight ever deeper mines from copper to mythril. A refinery smelts ore into bars, contracts and random events give rewards, geodes drop collectible gems, and resets give core samples for research, breakthroughs and super managers. Big-headed cartoon miners swing pickaxes in a mine cross-section under a headframe, an office, a refinery and a market. Similar to Idle Miner Tycoon and AdVenture Capitalist.">
+<meta name="claude:search" content="Strata is a cartoon idle mining game. Tap the shafts to start shifts, run the lift and the cart by hand until you hire crew to automate them, and grow eight ever deeper mines from copper to mythril. Level buttons sit right in the mine, a short tutorial shows the first steps, a refinery smelts ore into bars, contracts, daily missions and random events give rewards, geodes drop gems you can craft into rarer ones, and resets give core samples for research, breakthroughs and super managers. Expeditions fly the company to new planets. Installable as an app on Android and PC, works offline.">
 <style>
 __CSS__
 </style>
@@ -15,39 +15,55 @@ __CSS__
 <div id="app">
   <header id="hud">
     <div class="money"><span id="cash">$0</span><span id="rate">$0 per second</span></div>
-    <div id="goal"><div id="goalText">Tap the Copper shaft</div><div class="bar"><i id="goalFill"></i></div></div>
     <div class="btns">
-      <button id="buyMode" class="hbtn" title="Change how many levels one tap buys">x1</button>
-      <button id="soundBtn" class="hbtn" title="Sound on or off" aria-label="Sound on or off">
-        <svg viewBox="0 0 10 10" id="sndOn"><rect x="1" y="3" width="2" height="4"/><rect x="3" y="2" width="1" height="6"/><rect x="4" y="1" width="1" height="8"/><rect x="6" y="3" width="1" height="4"/><rect x="8" y="2" width="1" height="6"/></svg>
-        <svg viewBox="0 0 10 10" id="sndOff" style="display:none"><rect x="1" y="3" width="2" height="4"/><rect x="3" y="2" width="1" height="6"/><rect x="4" y="1" width="1" height="8"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="4" width="1" height="2"/><rect x="8" y="3" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/></svg>
-      </button>
       <button id="appBtn" class="hbtn appbtn" hidden></button>
       <claude-share></claude-share>
-      <button id="menuBtn" class="hbtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 10 10"><rect x="1" y="2" width="8" height="1"/><rect x="1" y="5" width="8" height="1"/><rect x="1" y="8" width="8" height="1"/></svg></button>
+      <button id="soundBtn" class="hbtn round" title="Sound on or off" aria-label="Sound on or off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4.2v14.4l-5-4.2h-4z" fill="#FFF1D6"/><g id="sndOn"><path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18 6.2a8 8 0 0 1 0 11.6" stroke="#FFF1D6" stroke-width="2" fill="none" stroke-linecap="round"/></g><g id="sndOff" style="display:none"><path d="M15.5 9.2l5 5.6M20.5 9.2l-5 5.6" stroke="#FFF1D6" stroke-width="2.2" stroke-linecap="round"/></g></svg>
+      </button>
+      <button id="setBtn" class="hbtn round" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#FFF1D6"><circle cx="12" cy="12" r="6.6"/><rect x="10.4" y="1.6" width="3.2" height="5" rx="1.2"/><rect x="10.4" y="17.4" width="3.2" height="5" rx="1.2"/><rect x="1.6" y="10.4" width="5" height="3.2" rx="1.2"/><rect x="17.4" y="10.4" width="5" height="3.2" rx="1.2"/><rect x="10.4" y="1.6" width="3.2" height="5" rx="1.2" transform="rotate(45 12 12)"/><rect x="10.4" y="17.4" width="3.2" height="5" rx="1.2" transform="rotate(45 12 12)"/><rect x="1.6" y="10.4" width="5" height="3.2" rx="1.2" transform="rotate(45 12 12)"/><rect x="17.4" y="10.4" width="5" height="3.2" rx="1.2" transform="rotate(45 12 12)"/></g><circle cx="12" cy="12" r="2.8" fill="#5A3D28"/></svg>
+      </button>
     </div>
+    <button id="goal" aria-label="Next goal. Tap for a hint."><span id="goalText">Tap the Copper shaft</span><span class="bar"><i id="goalFill"></i></span></button>
   </header>
-  <main>
-    <section id="sceneWrap"><canvas id="scene" aria-label="Mine cross-section. Tap a shaft to dig, tap the lift or cart to send them."></canvas></section>
-    <aside id="panel">
-      <nav id="tabs" role="tablist">
-        <button data-tab="mine" aria-selected="true">Mine</button>
-        <button data-tab="upgrades">Upgrades<i id="badge-upgrades"></i></button>
-        <button data-tab="crew">Crew<i id="badge-crew"></i></button>
-        <button data-tab="gems">Gems<i id="badge-gems"></i></button>
-        <button data-tab="prestige">Reset<i id="badge-prestige"></i></button>
-        <button data-tab="stats">Stats</button>
-      </nav>
-      <div id="mineTab">
-        <div id="flow"></div>
-        <p id="flowHint"></p>
-        <div id="contracts"></div>
-        <div id="cards"></div>
-        <p class="hint">Ore flows from the shafts up the lift, then the cart takes it to the market, where the refinery can smelt it into bars. Income is set by the slowest step. Tap a shaft to dig, tap the lift or cart to send or hurry them, and tap glowing geodes, rubble, rare veins and visitors.</p>
+  <main id="main">
+    <section id="sceneWrap">
+      <div id="stage">
+        <canvas id="scene" aria-label="Mine cross-section. Tap a shaft to dig, tap the lift or the cart to send them, tap the level buttons to upgrade."></canvas>
+        <div id="overlay"></div>
       </div>
-      <div id="otherTab" hidden></div>
+    </section>
+    <div id="scrim" hidden></div>
+    <aside id="sheet" aria-hidden="true" aria-labelledby="sheetTitle">
+      <div class="sh-head" id="sheetHead">
+        <div class="grab" aria-hidden="true"></div>
+        <button id="sheetBack" class="sh-back" aria-label="Back" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span id="sheetIcon" class="sh-icon"></span>
+        <h2 id="sheetTitle"></h2>
+        <button id="sheetClose" class="sh-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="sheetBody"></div>
     </aside>
   </main>
+  <nav id="dock" aria-label="Menus">
+    <button data-sheet="upgrades"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3DBF7B"/><circle cx="12" cy="12" r="10" fill="none" stroke="#25A863" stroke-width="1.5"/><path d="M12 5.5l5.5 6.5h-3.4v6.5H9.9V12H6.5z" fill="#fff"/></svg></span><span class="lb">Upgrades</span><i class="bdg" id="bdg-upgrades"></i></button>
+    <button data-sheet="crew"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c.6-4 3.3-6 7-6s6.4 2 7 6z" fill="#3A86E2"/><circle cx="12" cy="11.5" r="5.6" fill="#F0C49A"/><path d="M5.2 10a6.8 6.3 0 0 1 13.6 0z" fill="#F2C230"/><rect x="4" y="9.2" width="16" height="2.4" rx="1.2" fill="#D9A520"/><circle cx="12" cy="6.3" r="1.5" fill="#FFF6C8"/><circle cx="10" cy="13" r=".9" fill="#3B2A1E"/><circle cx="14" cy="13" r=".9" fill="#3B2A1E"/></svg></span><span class="lb">Crew</span><i class="bdg" id="bdg-crew"></i></button>
+    <button data-sheet="tasks"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="19" rx="2.5" fill="#C98B4F"/><rect x="6.8" y="6.2" width="10.4" height="14" rx="1" fill="#FFF6D8"/><rect x="9" y="2" width="6" height="4.2" rx="1.5" fill="#8A949E"/><path d="M9 13.2l2.1 2.1 4-4.6" stroke="#3DBF7B" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Tasks</span><i class="bdg" id="bdg-tasks"></i></button>
+    <button data-sheet="gems"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.8h10l4.2 5.2L12 20.6 2.8 9z" fill="#4FA3FF"/><path d="M7 3.8h5L9 9H2.8z" fill="#9ED0FF"/><path d="M2.8 9h18.4M9 9l3 11.6L15 9M9 9l3-5.2L15 9" stroke="#2A66B2" stroke-width="1.1" fill="none" stroke-linejoin="round"/></svg></span><span class="lb">Gems</span><i class="bdg" id="bdg-gems"></i></button>
+    <button data-sheet="reset"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.2 12.5a7.2 7.2 0 1 1-2.4-6" stroke="#9B59D0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M18.4 2.4v5.8h-5.8z" fill="#9B59D0"/><path d="M12 8.6l1 2.4 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z" fill="#FFD34D"/></svg></span><span class="lb">Reset</span><i class="bdg" id="bdg-reset"></i></button>
+    <button data-sheet="more"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5" fill="#F7E7CB"/><circle cx="12" cy="12" r="2.5" fill="#F7E7CB"/><circle cx="19" cy="12" r="2.5" fill="#F7E7CB"/></svg></span><span class="lb">More</span><i class="bdg" id="bdg-more"></i></button>
+  </nav>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="tutor" hidden>
+    <div class="spot" aria-hidden="true"></div>
+    <div class="hand" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M14 4.5a3.5 3.5 0 0 1 7 0V20l1.2-.4a3.4 3.4 0 0 1 4.3 2l.3.9.9-.3a3.3 3.3 0 0 1 4.2 2.2l.2.6a3.3 3.3 0 0 1 4.6 2.6l1.8 9.6c.6 3.2-.4 6.4-2.6 8.6l-1.2 1.2H16.6L7 31.6a3.6 3.6 0 0 1 5.2-5L14 28.4z" fill="#FFF6E6" stroke="#3B2A1E" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
+    <div class="bubble" role="status"><p id="tutText"></p><button id="tutSkip" class="tut-skip">Skip tutorial</button></div>
+  </div>
   <div id="toast" hidden role="status" aria-live="polite"></div>
   <div id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 </div>

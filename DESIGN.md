@@ -1,28 +1,44 @@
-# Strata v4: design notes
+# Strata v5: design notes
 
-Idle mining game in one HTML file. No ads and no purchases. Version 4 was built on 2026-12-16.
+Idle mining game with no ads and no purchases. Version 5 was built on 2026-12-16. It runs as an installable web app (Android and PC) from GitHub Pages, and as a single HTML file in claude.ai.
 
-## What changed from v3
-| Area | v3 | v4 |
+## What changed from v4
+| Area | v4 | v5 |
 |---|---|---|
-| Art | Procedural pixel art | Cartoon art. The characters are Kenney "Toon Characters 1" (CC0) as vector parts on their pose rig, with tweened animation. The scenery is Kenney "Background Elements Redux" (CC0). Everything else is drawn in the same flat style. |
-| Start | Lift and cart ran on their own | Everything is manual. A shaft digs for one 6 s shift per tap, and the lift and cart make one trip per tap. You hire crew to automate each station. |
-| Samples | 50 × (life / $1T)^(1/6), which felt like a wall | 40 × (life / $1T)^0.22. Contracts and rare veins also pay samples. |
-| Sample sinks | Lab only | Lab (13 nodes, including the new Union contract), 28 breakthroughs and 11 super managers |
-| New systems | none | Refinery, contracts, random events, gem collection |
-| UI | Pixel font, dark | Fredoka font (OFL) and a timber and pine look. Tabs: Mine, Upgrades, Crew, Gems, Reset, Stats. |
+| Delivery | One HTML file in claude.ai | Installable app (PWA) at anjo1111.github.io/strata: home screen icon, full screen, works offline, updates itself. The claude.ai artifact stays as a second way to play. |
+| Controls | Side panel with tabs and station cards | Controls sit in the mine: a level button and a round crew button per station, an Open button for the next shaft, a Build button for the refinery. Menus live in a bottom dock (Upgrades, Crew, Tasks, Gems, Reset, More). |
+| Buying | Buy mode in the top bar, one tap per buy | Station sheet with x1/x10/x100/Next/Max, the gain per buy (+$/s), the next milestone, and hold-to-repeat buying. |
+| Help | A goal line | 9-step tutorial with a spotlight and a pointing hand, a UI tour, one-time cards when a feature first appears, a How to play page, and a goal bar you can tap to be pointed at the next step. |
+| New features | none | Daily missions with a chest and a 7-day streak, gem crafting (5 of a gem make 1 of the next), a planet map for expeditions, a richer welcome-back report. |
+| Graphics | Cartoon art | Mine lighting (deeper is darker, warm lantern pools), coins that fly to the cash counter, confetti on milestones, ore chunks into the crates, planet weather (dust, snow, fireflies, aurora), robot miners on Ares and Umbra, managers with glasses. |
+| Sound | Synth beeps | Kenney sound effects and jingles (CC0), synth as fallback, vibration on Android. |
+| Settings | Sound toggle | Volume, sound on/off, vibration, number format (1.5Qa or 1.5e15), fewer effects, tutorial hints, tour replay, install, backups. |
+| Saves | Local and claude.ai cloud | The same, plus backup files (.json) and save codes that move a mine between the app and claude.ai. |
 
-## Art and licenses
-- **Characters:** Kenney Toon Characters 1, CC0 (opengameart.org/content/toon-characters-1).
-  - tools/chars_extract.py flattens the vector parts and the 45 pose transforms into src/toon.js.
-  - Poses are blended per part (angle and position lerp), so walks, swings and carries are smooth.
-  - Clothes are recoloured per shaft from each character's 12-colour palette.
-  - Hard hats, pickaxes (6 tiers), clipboards, ties, crowns, ore sacks and a briefcase are drawn on top.
-- **Scenery:** Kenney Background Elements Redux, CC0. It provides the trees per planet, bushes, clouds, the office house, the sun and moon, and the mountain and hill strips.
-- **Font:** Fredoka variable (SIL Open Font License).
-- **Credits:** listed in the game menu.
+## The app (PWA)
+- **Hosting:** public repository Anjo1111/strata, GitHub Pages from `main` /docs.
+- **Install:** `manifest.webmanifest` (standalone, portrait, icons 192/512 plus maskable versions, theme #2B1E15). Chrome on Android installs it as a WebAPK, so it shows in the app drawer and on the home screen. Desktop Chrome and Edge install it as a window.
+- **Offline and updates:** `sw.js` caches the app shell on install and serves it cache-first. Every build writes a new cache name (version plus a hash of the page), so a release is a new service worker. When it has downloaded, the top bar shows Update; tapping it saves and reloads into the new version. Closing the app also switches over.
+- **Android Back:** every open sheet or dialog adds one history entry, so Back closes the top one instead of leaving the app.
+- **Storage:** the app asks the browser to keep its storage. Saves are per device and per browser; a backup file covers clearing site data or moving phones.
+- **Icons:** rendered from the game's own Kenney miner head (tools/make_icons.py).
 
-## Levers
+## Interface
+- **Phone:** HUD (cash, income, goal bar), the scrolling mine, the dock. Sheets slide up from the bottom; station sheets leave the station visible above them and dim nothing, so the mine keeps running and stays tappable. The sheet closes with X, Back or a swipe down.
+- **Wide screens (900 px and up):** the sheet becomes a side panel, the mine stays centred, the dock sits at the bottom.
+- **Level button:** name, level and a milestone bar. Green with a bouncing arrow when one level is affordable, a red "slow" tag on the station that limits income.
+- **Crew circle:** a + with the price while the station is manual (one tap hires when affordable), the boss's portrait once hired, a pulsing bolt when a manager's ability is ready (tap to use), a timer while it runs or cools down.
+- **Canvas size:** the mine canvas is capped at 4096 device pixels a side so phone GPUs can accelerate it; Fewer effects draws at 2x.
+
+## Tutorial steps
+Tap the shaft, tap the lift, tap the cart, hire a cart driver, hire a lift operator, hire a foreman, open the Copper upgrades, buy a level, open Iron. Steps finish by what happened, so doing them in another order still counts. While a hire isn't affordable yet, the hint steps aside and the goal bar explains. Version 4 players skip the tutorial and get one "Welcome to Strata 5" card instead; cards for features they already used are skipped.
+
+## Daily missions
+- Three per local day from eight kinds (taps, earnings, geodes, contracts, levels, abilities, upgrades, hurries), picked with a seed from the date. Progress counts from lifetime counters, so a reset mid-day doesn't undo it.
+- Rewards: 10 min of income, a gem, and core samples (or 15 min of income before the first reset).
+- Chest after all three: 30 min of income plus 1 to 7 gems by streak day. Missing a day resets the streak.
+
+## Levers (unchanged from v4)
 | Lever | Source | Effect |
 |---|---|---|
 | Shaft levels | cash, c0·r^L | prod × L × milestones (x2 every 25 to 300, x3 at 100/200/300, then sparser to 5000) |
@@ -31,51 +47,41 @@ Idle mining game in one HTML file. No ads and no purchases. Version 4 was built 
 | Super managers (11) | 150 to 500K samples | permanent automation, x4, and the ability fires on its own |
 | Breakthroughs (28) | 20 to 3e10 samples | per mine x3 then x5; lift and cart x3/x5; bars x1.5/x2; taps x5; offline x2; all mines x3, x5, x7, x10 |
 | Sample Lab (13) | samples, geometric costs | rich veins, hydraulics, crews, geology, survey, academy, head start, Union contract, golden eye, tap master, long shifts, trusted managers, foreman ledger |
-| Refinery | build $50K, levels 5e4·1.08^L | smelts up to 25·L·milestones $/s of ore into bars worth x2 (x1.25 per cash upgrade). Ore it can't take sells raw. |
+| Refinery | build $50K, levels 5e4·1.08^L | smelts up to 25·L·milestones $/s of ore into bars worth x2 (x1.25 per cash upgrade); ore it can't take sells raw |
 | Cash upgrades (130) | cash, AdCap cycles | mine x3, lift x3, cart x3, all x3, walk x1.25, refinery bars x1.25 and smelting x3 |
-| Gems (8) | geodes, cave-ins, rare veins, contracts | levels at 1/3/6/10/15/21/28/36/45/55 owned: taps, mines, lift, cart, bars, luck, offline, samples. A full set gives +25% on everything. |
+| Gems (8) | geodes, cave-ins, rare veins, contracts, missions, crafting | levels at 1/3/6/10/15/21/28/36/45/55 owned; a full set gives +25% on everything |
 | Achievements (70) | play | +2% each |
 | Star fragments | expeditions | +10% everything and +5% samples each |
-| Planets (5) | expeditions | Terra, Ares, Glacia, Verdant, Umbra, each with its own rules and look |
-| Taps | active play | a manual shift, plus max(mine prod, 10% of shaft output) per tap, combo up to x2 |
+| Planets (5) | expeditions | Terra, Ares, Glacia, Verdant, Umbra, each with its own rules, look and weather |
 
-## Why the sample curve is 0.22
-A run's lifetime earnings scale with a global multiplier M roughly as M^3.3 (measured with elast.js). Samples = c · life^p therefore feed back with q ≈ 3.3·p.
-- **p = 1** (one sample per $1B, as suggested) and **p = 0.5** (AdCap's square root) both run away. They reach 10^50 within hours in chain4.js.
-- **v3's p = 1/6** gives q ≈ 0.55. Each reset then adds less and less, which was the complaint.
-- **p = 0.22** gives q ≈ 0.73. Samples keep growing about x3 per one-hour reset for the first several resets. They then slow, and expeditions, contracts and the sinks carry the long game.
+The economy is the same as v4. Samples = 40 × (life / $1T)^0.22, chosen because a run's earnings scale about M^3.3 with a global multiplier M, so the exponent sets the feedback per reset (p = 1 or 0.5 run away, v3's 1/6 stalls). Daily missions add roughly one hour of income per day, which doesn't move the pacing.
 
-## Pacing (real game loop, botv4.py, greedy player, taps only in the first 30 s)
-- **Run 1:**
-  - Iron opens at 1.4 min, Silver 5, Gold 9, Emerald 15, Ruby 26, Diamond 38 and Mythril 60 min.
-  - The refinery is built at about 6 min.
-  - Reset value: 111 samples after 60 min, 376 after 120 min.
-- **Five one-hour runs:**
-  - Total samples go 115 → 309 → 950 → 3.3K → about 9K (x2.7 to x3.5 per run).
-  - Income at 60 min goes 1.8e11 → 2.7e13 → 2.6e15 → 5e17 → 5.9e19.
-  - Mythril opens at 42, 23, 15 and 12 min in runs 2 to 5.
-- **Rate model (chain4.js, 2 h runs, aggressive spending):** expeditions start around hour 18. Late runs grow about x1.1 to x1.2 plus contract samples. Income at 48 h is about 1e40.
-- **Rendering:** 1.2 to 1.5 ms per frame at phone DPR 3 and on desktop, in headless Chrome without a GPU.
+## Pacing (from v4, real game loop, greedy bot)
+- Run 1: Iron at 1.4 min, Silver 5, Gold 9, Emerald 15, Ruby 26, Diamond 38, Mythril 60 min; reset value 111 samples at 60 min.
+- Five one-hour runs: samples 115 → 309 → 950 → 3.3K → about 9K; Mythril at 42, 23, 15 and 12 min in runs 2 to 5.
+- v5 tutorial with real taps: all nine steps in about 2 minutes of play (tut5.py).
+
+## Tests run for v5 (2026-12-16)
+- **Tutorial:** played with real touch taps on a 412×915 phone emulation, all nine steps, no errors.
+- **Features (feat5.py, 21 checks):** all 20 sounds decode; missions create, claim and open the chest with the right gems; streak continues the next day and resets after a gap; crafting needs 5; number formats; fewer effects; mute; save round trip; a v4 save loads with the tutorial done and known cards skipped; the welcome card shows; prestige keeps settings, missions and cards; dock state; hold-to-buy bought 8 levels in 1.2 s; crew circle hires; the bolt appears and fires the ability.
+- **App (pwa5.py, local server):** service worker controls the page; Back closes the dialog, then the sheet, without leaving; offline reload works; a new release shows Update and reloads into it with progress kept.
+- **Live check (v4 shell on GitHub Pages):** manifest valid, service worker active, offline reload works; Chrome's only installability note was the test browser's incognito mode.
+- **Rendering:** median 1.4 ms per frame on the phone emulation in headless Chrome without a GPU, with periodic software raster flushes that a phone GPU does not have; desktop 61 fps.
 
 ## Saves
-- **Keys:** the save key is `strata-save-v4` and the cloud doc is `data/users/<id>/save4`.
-- **v3 saves:** v4 never writes the v3 key or the v3 cloud doc. On first start v4 offers a carry-over: samples are recounted on the new curve from lifetime earnings, research is refunded, and achievements, fragments, planet and stats are kept. The offer repeats until the player chooses.
-- **Offline earnings:** only automated stations earn offline. The cap is 12 h plus 6 h per Long shifts level, multiplied by Night crew and Onyx.
+- **Keys:** still `strata-save-v4` locally and `data/users/<id>/save4` in the claude.ai cloud, so claude.ai players continue straight into v5. Saves are written as version 5 (adds settings, daily missions, seen cards).
+- **v3 saves:** the carry-over offer from v4 still works.
+- **Offline earnings:** only automated stations earn offline. The cap is 12 h plus 6 h per Long shifts level.
 
 ## Files
-- **Delivered:** `index.html` (the game), `DESIGN.md`.
-- **Sources (dev/src):**
-  - toon.js (generated character data), bgimg.js (generated scenery images), logic.js (economy)
-  - gfx.js (flat drawing), toonrig.js (rig and animation)
-  - game.js (state, simulation, events, contracts, gems), render.js (scene), actions.js (player actions, resets, achievements, ledger), ui.js (panel, modals, saves, loop)
-  - style.css, index.template.html
-- **Build and test (dev):**
-  - build.py
-  - sim4.js and chain4.js (rate model), elast.js (elasticity), botv4.py (real-loop bot), v4test.py (feature tests)
-  - tools/ (asset extraction)
+- `docs/`: the built app for GitHub Pages (index.html, manifest, sw.js, icons).
+- `build/artifact.html`: the single-file version for claude.ai (not in git).
+- `src/`: toon.js (characters incl. robot), bgimg.js (scenery), sounds.js (sounds), logic.js (economy), gfx.js and toonrig.js (drawing), audio.js, game.js (simulation), render.js (scene), actions.js, pwa.js (install, offline, updates, Back, backups), fx.js (screen effects), overlay.js (controls in the mine), sheets.js (station and menu sheets), tutorial.js (tutorial, tour, cards), features.js (missions, chest, crafting), ui.js (HUD, dialogs, saves, settings, loop), style.css, index.template.html, sw.template.js, manifest.json.
+- `tools/`: chars_extract.py, bg_extract.py, rig tools, make_icons.py, sounds.py.
+- `tests/`: v4 economy sims and bots; v5 checks live in the release zip.
 
-## Roadmap ideas (v5)
-- Depth hazards that need gear (gas, water) and a mine-wide event calendar
+## Roadmap ideas (v6)
+- Depth hazards that need gear (gas, water) and an event mine
 - More planets with their own building sets
-- Gem crafting: combine duplicates into rarer gems
-- An optional "prestige forecast" chart in the Reset tab
+- Reminders when the daily chest or a full offline cap is waiting (needs push notifications)
+- Cloud sync between the app and other devices
